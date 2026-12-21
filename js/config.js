@@ -5,4 +5,4 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwx1aTEXdpQQqQnzHoRcljn
 const CLOUD_NAME = 'mraalrwy';
 
 // مفتاح Cloudflare Turnstile العام (Site Key). لو فاضي التحقق مقفول. المفتاح السري بيتحط في Script properties بس
-const TURNSTILE_SITE_KEY = '';
+const TURNSTILE_SITE_KEY = '0x4AAAAAAG6ZcmHjuJSRAVZG';
