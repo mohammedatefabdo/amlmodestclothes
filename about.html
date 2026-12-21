@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https://res.cloudinary.com https://drive.google.com https://*.googleusercontent.com https://placehold.co; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AML Modest Clothes — من نحن</title>
 <link rel="icon" type="image/png" href="images/logo.png">
@@ -9,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;600;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css" integrity="sha384-XAeMOW3g/ahgKWjRcH7Xp+LVEQ/hkKrV0zkAUTnFwlaWK1aXfd9vVufdwqr/836i" crossorigin="anonymous">
 <link rel="stylesheet" href="css/style.css?v=14">
 <link rel="stylesheet" href="css/glass.css?v=1">
 </head>
@@ -38,9 +40,9 @@
 <div id="drawersPlaceholder"></div>
 
 <script src="js/products.js?v=15"></script>
-<script src="js/config.js?v=14"></script>
+<script src="js/config.js?v=20"></script>
 <script src="js/store.js"></script>
-<script src="js/cart.js?v=14"></script>
+<script src="js/cart.js?v=20"></script>
 <script>initPage();
 syncProducts(renderWishlist);</script>
 </body>
