@@ -1,6 +1,6 @@
-// Admin panel. The password is verified by Apps Script, never stored in this code.
+// Admin panel. Apps Script checks the password and code, then gives a temporary session token.
 (function () {
-  let password = '';
+  let token = '';
   let editing = null;   // product being edited, null = new
   let photos = [];      // {id} existing, or {data} new (base64 jpeg), plus focus [x, y, zoom]
   let busy = false;
@@ -53,7 +53,7 @@
   $('adminBtn').onclick = () => {
     root.classList.add('open');
     document.body.style.overflow = 'hidden';
-    password ? showMenu() : showLogin();
+    token ? showMenu() : showLogin();
   };
 
   function toast(message) {
@@ -82,7 +82,10 @@
         body: JSON.stringify(payload)
       })).json();
     } catch (e) { throw new Error('تعذر الاتصال، تأكد من النت ورابط السكريبت'); }
-    if (!res.ok) throw new Error(res.error);
+    if (!res.ok) {
+      if (String(res.error).includes('انتهت الجلسة')) token = '';
+      throw new Error(res.error);
+    }
     return res;
   }
 
@@ -103,6 +106,11 @@
             <input class="adm-input" id="adminPass" type="password" autocomplete="current-password" required>
             <button type="button" id="showPass">إظهار</button>
           </div>
+          <div id="codeBox" hidden>
+            <label class="adm-label" for="adminCode">كود التحقق (اتبعت على تيليجرام)</label>
+            <input class="adm-input" id="adminCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr">
+          </div>
+          <div id="captchaLogin"></div>
           <p class="adm-error" id="adminErr" role="alert"></p>
           <button class="adm-btn primary" id="loginBtn">${icon('login')} دخول</button>
         </form>
@@ -112,16 +120,26 @@
       $('adminPass').type = hidden ? 'text' : 'password';
       $('showPass').textContent = hidden ? 'إخفاء' : 'إظهار';
     };
+    showCaptcha($('captchaLogin'));
     $('loginForm').onsubmit = async e => {
       e.preventDefault();
-      let value = $('adminPass').value, button = $('loginBtn');
+      let button = $('loginBtn'), captcha = $('captchaLogin');
+      let code = $('adminCode').value.trim();
+      if (!$('codeBox').hidden && !code) return showError('اكتبي كود التحقق');
       setLoading(button, 'جاري الدخول...');
       showError('');
       try {
-        await api({ action: 'login', password: value });
-        password = value;
-        showMenu();
-      } catch (err) { showError(err.message); setLoading(button); }
+        let res = await api({ action: 'login', password: $('adminPass').value, code, captcha: captchaValue(captcha) });
+        if (res.needCode) {
+          $('codeBox').hidden = false;
+          $('adminCode').focus();
+        } else {
+          token = res.token;
+          return showMenu();
+        }
+      } catch (err) { showError(err.message); }
+      setLoading(button);
+      resetCaptcha(captcha);
     };
   }
 
@@ -144,7 +162,7 @@
     $('ordersBtn').onclick = showOrders;
     $('addBtn').onclick = () => showForm(null);
     $('editBtn').onclick = () => showList('winter');
-    $('logoutBtn').onclick = () => { password = ''; close(); };
+    $('logoutBtn').onclick = () => { api({ action: 'logout', token }).catch(() => {}); token = ''; close(); };
   }
 
   function showOrders() {
@@ -205,7 +223,7 @@
         b.innerHTML = '<span class="adm-spin"></span>';
         showError('');
         try {
-          await api({ action: 'updateOrderStatus', password, orderId: order.orderId, status: b.dataset.status });
+          await api({ action: 'updateOrderStatus', token, orderId: order.orderId, status: b.dataset.status });
           order.status = b.dataset.status;
           toast('تم تغيير الحالة');
         } catch (err) { if (list.isConnected) showError(err.message); }
@@ -236,7 +254,7 @@
       try {
         // Sheets stores phone numbers as numbers and drops the leading 0
         let phone = v => /^1\d{9}$/.test(v) ? '0' + v : v;
-        orders = (await api({ action: 'ordersList', password })).orders
+        orders = (await api({ action: 'ordersList', token })).orders
           .map(o => ({ ...o, phone1: phone(o.phone1), phone2: phone(o.phone2) }));
         if (!list.isConnected) return;
         fillDates();
@@ -324,7 +342,7 @@
       showError('');
       try {
         let res = await api({
-          action: 'order', password,
+          action: 'order', token,
           order: { winter: draft.winter.map(p => p.id), summer: draft.summer.map(p => p.id) }
         });
         applyOrder(res.order);
@@ -511,7 +529,7 @@
     showError('');
     try {
       let res = await api({
-        action: 'save', password,
+        action: 'save', token,
         product: { id: editing ? editing.id : null, name, price, season, images: photos }
       });
       mergeProducts([res.product]);

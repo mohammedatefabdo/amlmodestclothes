@@ -3,3 +3,6 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwx1aTEXdpQQqQnzHoRcljn
 
 // اكتب هنا الـ Cloud name بتاع Cloudinary بين العلامتين. لو فاضي الموقع هيفضل يجيب الصور من درايف
 const CLOUD_NAME = 'mraalrwy';
+
+// مفتاح Cloudflare Turnstile العام (Site Key). لو فاضي التحقق مقفول. المفتاح السري بيتحط في Script properties بس
+const TURNSTILE_SITE_KEY = '';

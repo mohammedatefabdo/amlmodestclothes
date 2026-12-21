@@ -49,7 +49,7 @@ function renderCart() {
   foot.style.display = 'block';
   tot.textContent = total + ' جنيه';
   wrap.innerHTML = cart.map(it => {
-    let k = it.key.replace(/'/g, "\\'");
+    let k = escapeHtml(it.key.replace(/'/g, "\\'"));
     return `<div class="cart-item">
       <img src="${escapeHtml(it.img)}" alt="${escapeHtml(it.name)}" onerror="this.style.display='none'">
       <div style="flex:1">
@@ -166,6 +166,7 @@ function openCheckout() {
   document.getElementById('depositRest').textContent = 'من إجمالي ' + total + ' جنيه، والباقي ' + (total - deposit) + ' جنيه';
   checkPayment();
   document.getElementById('checkoutModal').classList.add('open');
+  showCaptcha(document.getElementById('captchaOrder'));
 }
 function closeCheckout() {
   document.getElementById('checkoutModal').classList.remove('open');
@@ -227,6 +228,24 @@ async function orderApi(payload) {
   if (!res.ok) throw new Error(res.error);
   return res;
 }
+
+/* ===== Cloudflare Turnstile (only when TURNSTILE_SITE_KEY is set) ===== */
+let turnstileLoading;
+function showCaptcha(el) {
+  if (!TURNSTILE_SITE_KEY || !el) return;
+  turnstileLoading = turnstileLoading || new Promise((ok, fail) => {
+    let s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.onload = ok;
+    s.onerror = () => { turnstileLoading = null; s.remove(); fail(); };
+    document.head.appendChild(s);
+  });
+  turnstileLoading.then(() => {
+    if (el.isConnected && !el.dataset.widget) el.dataset.widget = turnstile.render(el, { sitekey: TURNSTILE_SITE_KEY });
+  }, () => showToast('تعذر تحميل التحقق، تأكدي من النت'));
+}
+const captchaValue = el => (el && el.dataset.widget && turnstile.getResponse(el.dataset.widget)) || '';
+function resetCaptcha(el) { if (el && el.dataset.widget) turnstile.reset(el.dataset.widget); }
 
 /* ===== Deposit (half of the total) ===== */
 let receiptData = '';   // compressed screenshot, base64 jpeg
@@ -298,6 +317,7 @@ async function doCheckout() {
       const res = await orderApi({
         action: 'submitOrder',
         orderId,
+        captcha: captchaValue(document.getElementById('captchaOrder')),
         customer: {
           name: value('sh-name'), phone1: value('sh-phone1'), phone2: value('sh-phone2'),
           governorate: value('sh-gov'), address: value('sh-address'), color: value('sh-color')
@@ -329,6 +349,7 @@ async function doCheckout() {
     showToast(error.message);
   } finally {
     sendingOrder = false;
+    resetCaptcha(document.getElementById('captchaOrder'));   // each token works once
     btn.disabled = false;
     btn.textContent = 'تأكيد الطلب';
     checkPayment();
@@ -589,6 +610,7 @@ function buildDrawers() {
             <img id="receiptPreview" class="receipt-preview" alt="صورة الإيصال" hidden></div>
         </div>
         <p class="pay-rest" id="payHint">زرار التأكيد هيتفعل بعد ما تكملي بيانات الدفع</p>
+        <div id="captchaOrder"></div>
         <button class="next-btn" id="confirmOrderBtn" onclick="confirmOrder()" disabled>تأكيد الطلب</button>
         <button class="cancel-btn" onclick="closeCheckout()">إلغاء</button>
       </div>

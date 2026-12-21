@@ -167,10 +167,12 @@ initPage();
         </div>
         ${stepper(o)}
       </div>
+      ${o.limited ? '<p class="tr-sub">لعرض المنتجات والمبالغ ابحثي برقم الطلب</p>' : ''}
       ${itemsCard(o)}
       ${summaryCards(o)}`);
     $('trBack').onclick = () => orders.length > 1 ? showList() : backToSearch();
-    $('trCopy').onclick = () => copyText(o.orderId);
+    if (o.limited) $('trCopy').hidden = true;
+    else $('trCopy').onclick = () => copyText(o.orderId);
     if (o.items) {
       $('trInvoice').onclick = () => window.print();
       $('trReorder').onclick = () => reorder(o);
